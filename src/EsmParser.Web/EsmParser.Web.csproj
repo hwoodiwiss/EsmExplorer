@@ -10,7 +10,7 @@
   <PropertyGroup>
     <WasmEnableSIMD>true</WasmEnableSIMD>
     <RunAOTCompilation>true</RunAOTCompilation>
-    <UseCoreCLR>true</UseCoreCLR>
+    <UseMonoRuntime>false</UseMonoRuntime>
   </PropertyGroup>
 
   <ItemGroup>
