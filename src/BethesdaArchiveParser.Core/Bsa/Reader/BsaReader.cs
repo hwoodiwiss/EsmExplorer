@@ -110,6 +110,11 @@ internal sealed class BsaReader(Stream stream, bool isAsync, CancellationToken c
             names.Add(ArchiveEncoding.Windows1252.GetString(bytes.AsSpan(start, i - start)));
             start = i + 1;
         }
+        // Vortex's "BSA Redirection" archives leave the last terminator out of TotalFileNameLength.
+        if (names.Count + 1 == count && start < bytes.Length && await ReadByte().ConfigureAwait(false) == 0)
+        {
+            names.Add(ArchiveEncoding.Windows1252.GetString(bytes.AsSpan(start)));
+        }
         if (names.Count != count)
         {
             throw new InvalidDataException("Filename table does not match the header.");
