@@ -90,6 +90,30 @@ public sealed class BsaArchiveTests
     }
 
     [Test]
+    [Arguments(1, true)]
+    [Arguments(2, false)]
+    public async Task Accepts_filename_table_length_without_the_last_terminator(int shortfall, bool accepted)
+    {
+        byte[] bytes = BsaFixture.Create();
+        uint length = BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(28));
+        uint folderOffset = BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(48));
+        BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(28), length - (uint)shortfall);
+        BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(48), folderOffset - (uint)shortfall);
+        using var stream = new MemoryStream(bytes);
+        var reader = new BsaArchiveReader(stream);
+        if (!accepted)
+        {
+            await Assert.That(() => reader.ReadBsaArchive()).Throws<InvalidDataException>();
+            await Assert.That(async () => await reader.ReadBsaArchiveAsync()).Throws<InvalidDataException>();
+            return;
+        }
+        var archive = reader.ReadBsaArchive();
+        await Assert.That(archive.Entries.Select(entry => entry.Path)).IsEquivalentTo(["meshes\\first.bin", "meshes\\second.bin"]);
+        await Assert.That((await reader.ReadBsaArchiveAsync()).Entries.Count).IsEqualTo(2);
+        await Assert.That(reader.ReadBsaFile(archive.Entries[0].File)).IsEquivalentTo("first payload"u8.ToArray());
+    }
+
+    [Test]
     public async Task Supports_root_files_empty_payloads_and_windows_1252_names()
     {
         using var stream = new MemoryStream(BsaFixture.Create(folder: "", firstName: "caf\u00e9.bin", content: []));
